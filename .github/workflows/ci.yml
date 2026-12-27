@@ -1,0 +1,28 @@
+name: CI — @syzygy-pqc/cleanroom-bank-verify (30-Rule Clean-Room Banking & Global Multi-Rail Verifier)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    env:
+      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify zero runtime dependencies (ESM-safe)
+        run: >
+          node -e "import fs from 'node:fs'; const p=JSON.parse(fs.readFileSync('./package.json','utf8'));
+          if(Object.keys(p.dependencies||{}).length!==0){process.exit(1);}
+          console.log('ZERO_RUNTIME_DEPS_OK:', p.name, p.version);"
+      - name: Run 64+ deterministic Node 22 unit tests
+        run: node --test test/cleanroomBankVerify.test.mjs
+      - name: Run CLI offline selftest
+        run: node bin/syzygy-bank-verify.mjs selftest
+      - name: Verify npm pack dry-run tarball hygiene
+        run: npm pack --dry-run

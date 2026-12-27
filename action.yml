@@ -1,0 +1,81 @@
+name: 'Syzygy Clean-Room Banking & Global Multi-Rail Verifier (30 Rules)'
+description: 'Zero-dependency Apache-2.0 CLI auditing Sovereign Clean-Room Banking, Assume-Breach Cutover, 12-Corridor RTGS LSM, Proactive PQC Custody & Crisis Continuity across 30 deterministic rules (BNK-001..BNK-030) with SARIF 2.1.0 & CycloneDX 1.6 CBOM output.'
+author: 'Syzygy Holdings B.V. (Standalone EU Entity) & Syzygy Defense, Inc. (Standalone US Entity)'
+branding:
+  icon: 'shield'
+  color: 'blue'
+
+inputs:
+  bundle:
+    description: 'Path to the clean-room banking JSON attestation bundle to audit'
+    required: true
+  pillar:
+    description: 'Verification pillar filter: all | core | cutover | rails | custody | crisis'
+    required: false
+    default: 'all'
+  jurisdiction:
+    description: 'Target jurisdiction profile: global | eu | us | uk | ch | ca | apac | latam | mena | africa'
+    required: false
+    default: 'global'
+  strict:
+    description: 'Fail on advisory warnings as well as critical/high findings ("true" or "false")'
+    required: false
+    default: 'false'
+  sarif-output:
+    description: 'Output path for OASIS SARIF 2.1.0 report'
+    required: false
+    default: 'syzygy-bank-verify.sarif'
+  cbom-output:
+    description: 'Output path for OWASP CycloneDX 1.6 CBOM report'
+    required: false
+    default: 'syzygy-bank-cbom.cdx.json'
+
+outputs:
+  status:
+    description: 'Audit verdict (PASS, WARN, or FAIL)'
+    value: ${{ steps.bank_verify.outputs.status }}
+  passed-count:
+    description: 'Number of passed rules'
+    value: ${{ steps.bank_verify.outputs.passed_count }}
+  failed-count:
+    description: 'Number of failed rules'
+    value: ${{ steps.bank_verify.outputs.failed_count }}
+  sarif-path:
+    description: 'Path to generated OASIS SARIF 2.1.0 report'
+    value: ${{ steps.bank_verify.outputs.sarif_path }}
+  cbom-path:
+    description: 'Path to generated OWASP CycloneDX 1.6 CBOM report'
+    value: ${{ steps.bank_verify.outputs.cbom_path }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Run Syzygy Clean-Room Banking Verifier
+      id: bank_verify
+      shell: bash
+      env:
+        INPUT_BUNDLE: ${{ inputs.bundle }}
+        INPUT_PILLAR: ${{ inputs.pillar }}
+        INPUT_JURISDICTION: ${{ inputs.jurisdiction }}
+        INPUT_STRICT: ${{ inputs.strict }}
+        INPUT_SARIF: ${{ inputs.sarif-output }}
+        INPUT_CBOM: ${{ inputs.cbom-output }}
+      run: |
+        ARGS=(audit --bundle "$INPUT_BUNDLE" --pillar "$INPUT_PILLAR" --jurisdiction "$INPUT_JURISDICTION" --sarif "$INPUT_SARIF" --cbom "$INPUT_CBOM" --json)
+        if [ "$INPUT_STRICT" = "true" ]; then
+          ARGS+=(--strict)
+        fi
+        set +e
+        OUTPUT=$(node "${{ github.action_path }}/bin/syzygy-bank-verify.mjs" "${ARGS[@]}")
+        EXIT_CODE=$?
+        set -e
+        echo "$OUTPUT"
+        STATUS=$(node -e "const r=JSON.parse(process.argv[1]); console.log(r.status||'FAIL');" "$OUTPUT")
+        PASSED=$(node -e "const r=JSON.parse(process.argv[1]); console.log(r.passed||0);" "$OUTPUT")
+        FAILED=$(node -e "const r=JSON.parse(process.argv[1]); console.log(r.failed||0);" "$OUTPUT")
+        echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+        echo "passed_count=$PASSED" >> "$GITHUB_OUTPUT"
+        echo "failed_count=$FAILED" >> "$GITHUB_OUTPUT"
+        echo "sarif_path=$INPUT_SARIF" >> "$GITHUB_OUTPUT"
+        echo "cbom_path=$INPUT_CBOM" >> "$GITHUB_OUTPUT"
+        exit "$EXIT_CODE"

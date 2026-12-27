@@ -1,0 +1,56 @@
+{
+  "name": "@syzygy-pqc/cleanroom-bank-verify",
+  "version": "1.0.0",
+  "description": "Zero-dependency, €0 Forever Apache-2.0 Offline Verifier CLI & SDK for Sovereign Clean-Room Banking: 30 deterministic rules (BNK-001..BNK-030) across 5 pillars spanning int128 double-entry & Merkle Sum Tree solvency, HotStuff-2 BFT-in-TEE, hardware optical-diode Assume-Breach 3-way cutover, 12-corridor Cycle+LP RTGS LSM & atomic FX PvP / Oct 2027 T+1 DvP, HTTP 451 sanctions rail hard-blocks & CIPS dual-entity partitioning, Out-of-Band Attested Intent Proofs (PLUMP SPIDER defense), Two-Tier PQC & CNSA 2.0 CBOM separation, FS-ISAC Resilience Congress (Sheltered Harbor specification) <24h golden recovery, Basel III LCR/NSFR, and 3-way Div #21/#19/#20 statutory firewalls.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": "Syzygy Holdings B.V. (Standalone EU Entity) & Syzygy Defense, Inc. (Standalone US Entity)",
+  "homepage": "https://github.com/arrowv14342492abdoul-ship-it/syzygy-cleanroom-bank-verify#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/arrowv14342492abdoul-ship-it/syzygy-cleanroom-bank-verify.git"
+  },
+  "keywords": [
+    "clean-room-banking",
+    "iso-20022",
+    "rtgs-lsm",
+    "pqc",
+    "ml-dsa-87",
+    "slh-dsa",
+    "cnsa-2-0",
+    "dora",
+    "fs-isac",
+    "sheltered-harbor",
+    "basel-iii",
+    "merkle-sum-tree",
+    "sarif",
+    "cyclonedx",
+    "cbom"
+  ],
+  "bin": {
+    "syzygy-bank-verify": "bin/syzygy-bank-verify.mjs"
+  },
+  "exports": {
+    ".": "./src/index.mjs"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "action.yml",
+    "LICENSE",
+    "README.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test test/cleanroomBankVerify.test.mjs",
+    "selftest": "node bin/syzygy-bank-verify.mjs selftest"
+  },
+  "dependencies": {},
+  "publishConfig": {
+    "access": "public"
+  }
+}

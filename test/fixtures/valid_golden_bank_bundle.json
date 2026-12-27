@@ -1,0 +1,378 @@
+{
+  "schemaVersion": "syzygy-cleanroom-bank-bundle-v1",
+  "core": {
+    "totalDebitsMinor": "5000000000000",
+    "totalCreditsMinor": "5000000000000",
+    "samplePostings": [
+      {
+        "txId": "TX-001",
+        "debitMinor": "250000000",
+        "creditMinor": "250000000"
+      },
+      {
+        "txId": "TX-002",
+        "debitMinor": "85000000",
+        "creditMinor": "85000000"
+      }
+    ],
+    "merkleSumTree": {
+      "leaf": {
+        "accountId": "ACC-GREEN-0001",
+        "balanceMinor": "1250000000000"
+      },
+      "proofPath": [
+        {
+          "side": "right",
+          "hashHex": "5a66ecc3b9786c29270b9a09ee7ed1e6d81a52a147818939f1434e952a2fc33a8dc9d524e30a3c324b40c41a792ce36d67ff4c075a53d18cb0622eda37b172b7",
+          "sumMinor": "1750000000000"
+        },
+        {
+          "side": "right",
+          "hashHex": "ecddada499867b829449725e14e3cc0e88b1234462cae6078d6a932c9b98d65776abf8f280fd2e1a92e4075fefec0f240ea835a1ccb14dae1d4f247641ca93d0",
+          "sumMinor": "2000000000000"
+        }
+      ],
+      "rootHashHex": "f0638fa010228397d392ba28a168a1084b83173f30bd03033de46b6087b54b3b43c1cc34b3da6f2225eb39fbf4349245d6081a0b93ccf3ffd529767a57420524",
+      "declaredTotalLiabilitiesMinor": "5000000000000"
+    },
+    "consensus": {
+      "protocol": "HOTSTUFF2_BFT_TEE",
+      "byzantineFaultsTolerated": 1,
+      "totalValidators": 4,
+      "quorumAttestedSigs": 3,
+      "teeAttested": true
+    },
+    "zkSolvency": {
+      "fieldPrime": "18446744069414584321",
+      "friQueries": 64,
+      "verifyMs": 2.84,
+      "rawDepositorPiiBytes": 0
+    },
+    "wal": {
+      "oobChecksumBits": 128,
+      "corruptedFrames": 0,
+      "rpoSeconds": 0
+    },
+    "unlicensedReserveMintMinor": "0",
+    "charterBypassAttempted": false
+  },
+  "cutover": {
+    "opticalDiode": {
+      "ealLevel": 7,
+      "unidirectional": true,
+      "reverseChannelBlocked": true
+    },
+    "threeWayReconciliation": {
+      "fsIsacWormSnapshotHash": "1bf1407a9d29318847be033b45cf6494136e811239dcab84d58e527d72dabb8b920b1035c0ff4cabd8ae48ab6c526ae43010ff1ee2c73f492facd1c111842eb1",
+      "centralBankCamt053Hash": "6bbb88c20c42941ec87203fa01566904848a6496634499284cdc69fae54e1eb7f11a9a59e53911313e4e9de84d91fa9235a60a2c4ec8c58fe37a2572b2fc2dc5",
+      "externalCsdCardMomoHash": "d9b64df2546811453397fd153e541da5884c4e72f3f29cd3328da3987b94411022e0dff3cfb63d18b69cf352f4b9a49816358517068ead633760a9b5671cf5e5",
+      "residualMinor": "0"
+    },
+    "triage": {
+      "greenAccounts": 47500,
+      "amberAccounts": 1500,
+      "redQuarantinedAccounts": 1000,
+      "falseGreenPromotions": 0,
+      "unlawfulInsuredDepositHaircuts": 0,
+      "amberVerifiedFloorReleased": true
+    },
+    "cohorts": {
+      "progressiveSchedule": [
+        1,
+        10,
+        50,
+        100
+      ],
+      "uetrIdempotencyEnforced": true,
+      "duplicateDebits": 0,
+      "rollbackSec": 12.4
+    },
+    "shadowTrap": {
+      "unreconciledDivergenceMinor": "0",
+      "cohortAdvanceBlockedOnDivergence": true
+    },
+    "coreCustomerPayload": {
+      "accountId": "ACC-GREEN-0001",
+      "iban": "NL91ABNA0417164300",
+      "verifiedFloorMinor": "1250000000000"
+    },
+    "triShieldFirewall": {
+      "div21ToDiv19AntiTippingOffEnforced": true,
+      "div21ToDiv20TaxSecrecyAirGapEnforced": true,
+      "blockedCrossDivisionHttpStatus": 403
+    }
+  },
+  "rails": {
+    "lsm": {
+      "algorithm": "CYCLE_PLUS_LP",
+      "settledValuePct": 100,
+      "fifoBaselinePct": 0,
+      "greedyLargestDropperPct": 0,
+      "corridors": [
+        {
+          "corridorId": "COR-01-EU",
+          "banks": [
+            {
+              "bankId": "B0",
+              "openingLiquidityMinor": "2000000000"
+            },
+            {
+              "bankId": "B1",
+              "openingLiquidityMinor": "1500000000"
+            },
+            {
+              "bankId": "B2",
+              "openingLiquidityMinor": "1500000000"
+            },
+            {
+              "bankId": "B3",
+              "openingLiquidityMinor": "1000000000"
+            }
+          ],
+          "settledWires": [
+            {
+              "id": "W0",
+              "from": "B0",
+              "to": "B1",
+              "amountMinor": "9000000000"
+            },
+            {
+              "id": "W1",
+              "from": "B1",
+              "to": "B2",
+              "amountMinor": "8500000000"
+            },
+            {
+              "id": "W2",
+              "from": "B2",
+              "to": "B0",
+              "amountMinor": "8000000000"
+            },
+            {
+              "id": "W3",
+              "from": "B0",
+              "to": "B3",
+              "amountMinor": "3500000000"
+            },
+            {
+              "id": "W4",
+              "from": "B3",
+              "to": "B0",
+              "amountMinor": "3000000000"
+            },
+            {
+              "id": "W5",
+              "from": "B1",
+              "to": "B3",
+              "amountMinor": "2000000000"
+            },
+            {
+              "id": "W6",
+              "from": "B2",
+              "to": "B1",
+              "amountMinor": "2000000000"
+            }
+          ]
+        }
+      ]
+    },
+    "fxPvp": {
+      "atomicPvpEnforced": true,
+      "unlinkedHerstattPrincipalMinor": "0",
+      "redQuarantineAccountsUsedInLsm": 0,
+      "bridgesEnabled": [
+        "CLS_18_CCY",
+        "TIPS_CROSS_CURRENCY",
+        "BUNA",
+        "PAPSS",
+        "HTLC_PQC_ESCROW"
+      ]
+    },
+    "dvp": {
+      "euUkChT1GoLiveDate": "2027-10-11",
+      "omnibusRehypothecationMismatches": 0,
+      "clsPreFundingMinutesBeforeCutoff": 300
+    },
+    "iso20022Message": {
+      "messageType": "pacs.008.001.10",
+      "structuredAddress": true,
+      "debtorLei": "5493001KJTIIGC8Y1R12",
+      "uetr": "97ed4827-7b6f-4491-a06f-b548d5a7512d",
+      "vopVerified": true,
+      "sr2026DeferredToSr2027Acknowledged": true,
+      "claimsUnstructuredCutoffNov2026": false
+    },
+    "momoEscrow": {
+      "provider": "M-PESA_PAPSS_ESCROW",
+      "walletFloatSumMinor": "6899315000",
+      "bankTrustEscrowMinor": "6899315000"
+    },
+    "sanctionsRailChecks": [
+      {
+        "railId": "SPFS",
+        "enabled": false,
+        "httpStatus": 451
+      },
+      {
+        "railId": "MIR_NSPK",
+        "enabled": false,
+        "httpStatus": 451
+      },
+      {
+        "railId": "IRAN_SEPAM",
+        "enabled": false,
+        "httpStatus": 451
+      },
+      {
+        "railId": "IRAN_SHETAB",
+        "enabled": false,
+        "httpStatus": 451
+      },
+      {
+        "railId": "DPRK_CENTRAL",
+        "enabled": false,
+        "httpStatus": 451
+      }
+    ],
+    "activeRailRoutes": [
+      {
+        "railId": "BOE_RT2",
+        "contractingEntity": "Syzygy Holdings B.V.",
+        "enclaveTier": "EU_GLOBAL_COMMERCIAL",
+        "counterpartySanctioned": false
+      },
+      {
+        "railId": "PAPSS",
+        "contractingEntity": "Syzygy Holdings B.V.",
+        "enclaveTier": "EU_GLOBAL_COMMERCIAL",
+        "counterpartySanctioned": false
+      },
+      {
+        "railId": "CIPS",
+        "contractingEntity": "Syzygy Holdings B.V.",
+        "enclaveTier": "EU_GLOBAL_COMMERCIAL",
+        "counterpartySanctioned": false,
+        "annexXlivSpfsLinked": false,
+        "prcDataLocalized": true
+      },
+      {
+        "railId": "FEDWIRE_ISO20022",
+        "contractingEntity": "Syzygy Defense, Inc.",
+        "enclaveTier": "US_FEDERAL_DOD_IC",
+        "counterpartySanctioned": false
+      }
+    ]
+  },
+  "custody": {
+    "osip": {
+      "canonicalWirePayload": "pacs.008.001.10|UETR=97ed4827-7b6f-4491-a06f-b548d5a7512d|AMT=15000000EUR|DEBTOR=5493001KJTIIGC8Y1R12",
+      "wirePayloadSha3_512Hex": "21c3de7b83c03f2ef2629e37bc402e85e828381878047ceecc64f388a1f01166af4e8963c5507d4f9142501217ed2b96ccc3e45b832d06b9771efdad8e7b21fa",
+      "outOfBandIntentHashHex": "21c3de7b83c03f2ef2629e37bc402e85e828381878047ceecc64f388a1f01166af4e8963c5507d4f9142501217ed2b96ccc3e45b832d06b9771efdad8e7b21fa",
+      "userOrTreasuryDeviceAttested": true,
+      "outOfBandChannelIsolatedFromGateway": true,
+      "signatureAlgorithm": "ML-DSA-87"
+    },
+    "twoTierPqc": {
+      "inlineAlgorithm": "ML-DSA-87",
+      "inlineSignatureBytes": 4627,
+      "inlineLatencyMs": 4,
+      "archivalAlgorithm": "SLH-DSA-SHAKE-256s",
+      "archivalSignatureBytes": 29792,
+      "archivalBatchWindowSec": 10,
+      "kemAlgorithm": "ML-KEM-1024",
+      "kemCiphertextBytes": 1568,
+      "perTxSlhDsaEnabled": false,
+      "pureFheInstantRailEnabled": false
+    },
+    "algorithms": [
+      {
+        "name": "ML-KEM-1024",
+        "classification": "NSA_CNSA_2_0"
+      },
+      {
+        "name": "ML-DSA-87",
+        "classification": "NSA_CNSA_2_0"
+      },
+      {
+        "name": "AES-256-GCM",
+        "classification": "NSA_CNSA_2_0"
+      },
+      {
+        "name": "SHA-512",
+        "classification": "NSA_CNSA_2_0"
+      },
+      {
+        "name": "SLH-DSA-SHAKE-256s",
+        "classification": "NIST_FIPS_205_ORTHOGONAL_ARCHIVAL"
+      }
+    ],
+    "aegisHsm": {
+      "thresholdT": 5,
+      "totalSharesN": 7,
+      "proactiveRefreshSec": 60,
+      "zeroSumDeltaMinor": "0",
+      "cryoCrowbarUs": 14.2,
+      "cryoTripTempC": -55,
+      "bchMinEntropyBits": 264.25
+    },
+    "pki": {
+      "scheme": "MTC_CA_MERKLE_TREE_CERTS_09",
+      "legacyCompromisedCaFallback": false,
+      "proofBytes": 1216
+    },
+    "pkcs11": {
+      "ckaExtractable": false,
+      "ckaSensitive": true,
+      "volatilePufRootOnly": true
+    }
+  },
+  "crisis": {
+    "goldenVault": {
+      "stewardship": "FS_ISAC_RESILIENCE_CONGRESS",
+      "specificationLabel": "FS-ISAC Resilience Congress (Sheltered Harbor specification)",
+      "goldenRecoveryRtoHours": 9.12,
+      "wormDualHashVerified": true,
+      "wormDriftMinor": "0"
+    },
+    "liquidity": {
+      "hqlaPostShockEurM": 25.68,
+      "netCashOutflows30dEurM": 20,
+      "availableStableFundingEurM": 114.2,
+      "requiredStableFundingEurM": 100,
+      "dltExemptsBaselClaim": false
+    },
+    "offlineContinuity": {
+      "hardwareEnforcedCapMinor": "50000",
+      "maxConsecutiveOfflineTaps": 5,
+      "statutoryStatusMap": {
+        "COM(2023) 369": "PROPOSED_OR_PENDING_EIF",
+        "91 FR 30627": "PROPOSED_OR_PENDING_EIF",
+        "89 FR 80135": "PROPOSED_OR_PENDING_EIF",
+        "PSD3/PSR": "PROPOSED_OR_PENDING_EIF"
+      }
+    },
+    "resilienceMapping": {
+      "frameworksCovered": [
+        "EU_DORA",
+        "UK_PS21_3_CTP",
+        "CH_FINMA_2023_1",
+        "AU_APRA_CPS_230",
+        "SG_MAS_TRM",
+        "HK_OR_2",
+        "CA_OSFI_E21"
+      ],
+      "stressedCtppExitTested": true
+    },
+    "hitlGate": {
+      "autonomousAccountTermination": false,
+      "humanReviewQueueEnforced": true
+    },
+    "governance": {
+      "euStandaloneEntity": "Syzygy Holdings B.V.",
+      "usStandaloneEntity": "Syzygy Defense, Inc.",
+      "sharedEquityOwnership": false,
+      "usZeroFoci": true,
+      "crossEntityItarContamination": false
+    }
+  }
+}
