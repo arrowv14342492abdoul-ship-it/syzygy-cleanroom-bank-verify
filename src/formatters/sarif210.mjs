@@ -2,10 +2,14 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * OASIS SARIF 2.1.0 Formatter for @syzygy-pqc/cleanroom-bank-verify.
+ * OASIS SARIF 2.1.0 Formatter for @syzygy-pqc/cleanroom-bank-verify v1.1.0.
+ * Compliant with OASIS SARIF 2.1.0 §3.20.14 (`executionSuccessful: true` on completed scans
+ * regardless of policy findings).
  */
 
 import { RULES_CATALOG } from '../rules/catalog.mjs';
+
+const RULE_INDEX_BY_ID = Object.fromEntries(RULES_CATALOG.map((r, i) => [r.id, i]));
 
 export function formatSarif210(auditResult, bundlePath = 'cleanroom-bank-bundle.json') {
   const findings = Array.isArray(auditResult?.findings) ? auditResult.findings : [];
@@ -13,6 +17,7 @@ export function formatSarif210(auditResult, bundlePath = 'cleanroom-bank-bundle.
     .filter((f) => f.status !== 'PASS')
     .map((f) => ({
       ruleId: f.ruleId,
+      ruleIndex: RULE_INDEX_BY_ID[f.ruleId] ?? 0,
       level: f.status === 'WARN' ? 'warning' : 'error',
       message: {
         text: `[${f.pillar}/${f.studio}] ${f.message} (${f.citation})`,
@@ -40,7 +45,7 @@ export function formatSarif210(auditResult, bundlePath = 'cleanroom-bank-bundle.
         tool: {
           driver: {
             name: '@syzygy-pqc/cleanroom-bank-verify',
-            version: '1.0.0',
+            version: '1.1.0',
             informationUri:
               'https://github.com/arrowv14342492abdoul-ship-it/syzygy-cleanroom-bank-verify',
             rules: RULES_CATALOG.map((r) => ({
@@ -62,9 +67,9 @@ export function formatSarif210(auditResult, bundlePath = 'cleanroom-bank-bundle.
         },
         invocations: [
           {
-            executionSuccessful: auditResult?.status !== 'FAIL',
+            executionSuccessful: true,
             properties: {
-              status: auditResult?.status ?? 'FAIL',
+              auditStatus: auditResult?.status ?? 'FAIL',
               rulesEvaluated: auditResult?.rulesEvaluated ?? 0,
               passed: auditResult?.passed ?? 0,
               failed: auditResult?.failed ?? 0,

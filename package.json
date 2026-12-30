@@ -1,7 +1,7 @@
 {
   "name": "@syzygy-pqc/cleanroom-bank-verify",
-  "version": "1.0.0",
-  "description": "Zero-dependency, €0 Forever Apache-2.0 Offline Verifier CLI & SDK for Sovereign Clean-Room Banking: 30 deterministic rules (BNK-001..BNK-030) across 5 pillars spanning int128 double-entry & Merkle Sum Tree solvency, HotStuff-2 BFT-in-TEE, hardware optical-diode Assume-Breach 3-way cutover, 12-corridor Cycle+LP RTGS LSM & atomic FX PvP / Oct 2027 T+1 DvP, HTTP 451 sanctions rail hard-blocks & CIPS dual-entity partitioning, Out-of-Band Attested Intent Proofs (PLUMP SPIDER defense), Two-Tier PQC & CNSA 2.0 CBOM separation, FS-ISAC Resilience Congress (Sheltered Harbor specification) <24h golden recovery, Basel III LCR/NSFR, and 3-way Div #21/#19/#20 statutory firewalls.",
+  "version": "1.1.0",
+  "description": "Apache-2.0 Open-Core Offline Verifier CLI & SDK (depends exclusively on @noble/post-quantum + Node 22 built-ins) for Sovereign Clean-Room Banking: 30 deterministic rules (BNK-001..BNK-030) spanning real FIPS 204 ML-DSA-87 & FIPS 205 SLH-DSA-256s verification, int128 double-entry & Merkle Sum Tree solvency, ISO 20022 pacs.008/camt.053 XML + IBAN/BIC/LEI validation, Cycle+LP RTGS LSM, HTTP 451 sanctions blocks, dynamic CycloneDX 1.6 CBOM & OASIS SARIF 2.1.0.",
   "type": "module",
   "license": "Apache-2.0",
   "author": "Syzygy Holdings B.V. (Standalone EU Entity) & Syzygy Defense, Inc. (Standalone US Entity)",
@@ -35,6 +35,7 @@
   },
   "files": [
     "bin/",
+    "dist/",
     "src/",
     "action.yml",
     "LICENSE",
@@ -44,13 +45,15 @@
     "NOTICE"
   ],
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.0.0"
   },
   "scripts": {
     "test": "node --test test/cleanroomBankVerify.test.mjs",
     "selftest": "node bin/syzygy-bank-verify.mjs selftest"
   },
-  "dependencies": {},
+  "dependencies": {
+    "@noble/post-quantum": "^0.8.0"
+  },
   "publishConfig": {
     "access": "public"
   },

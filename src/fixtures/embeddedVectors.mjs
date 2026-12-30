@@ -2,16 +2,67 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * Embedded Golden PASS Bundle & 30 Targeted Adversarial FAIL Mutations (BNK-001..BNK-030)
- * powering both offline CLI `selftest` and the 64-assertion Node 22 deterministic test suite.
+ * Embedded Golden PASS Bundle (with REAL FIPS 204 ML-DSA-87 + FIPS 205 SLH-DSA-SHAKE-256s
+ * signatures & valid ISO 20022 pacs.008 / camt.053 XML) & 30 Targeted Adversarial FAIL
+ * Mutations (BNK-001..BNK-030).
  */
 
 import crypto from 'node:crypto';
 import { buildMerkleSumTree, createMerkleSumProof } from '../math/int128Ledger.mjs';
+import { signMlDsa87Detached } from '../crypto/twoTierPqcVerify.mjs';
+import { GOLDEN_SLH_DSA_256S_ARCHIVAL_FIXTURE } from './goldenSlhDsa256sFixture.mjs';
 
 function sha3Hex(str) {
   return crypto.createHash('sha3-512').update(str).digest('hex');
 }
+
+let cachedGoldenCrypto = null;
+
+function getGoldenCryptoSignatures(canonicalWire, wireHashHex) {
+  if (cachedGoldenCrypto) return cachedGoldenCrypto;
+  const osipSeed = new Uint8Array(32);
+  const inlineSeed = new Uint8Array(32);
+  for (let i = 0; i < 32; i += 1) {
+    osipSeed[i] = (i * 17 + 3) & 0xff;
+    inlineSeed[i] = (i * 29 + 11) & 0xff;
+  }
+  const osipSig = signMlDsa87Detached(`SYZYGY-OSIP-V1:${wireHashHex}`, osipSeed);
+  const inlineTranscript = `SYZYGY-BANK-INLINE-ML-DSA-87:${canonicalWire}`;
+  const inlineSig = signMlDsa87Detached(inlineTranscript, inlineSeed);
+  cachedGoldenCrypto = { osipSig, inlineTranscript, inlineSig };
+  return cachedGoldenCrypto;
+}
+
+const GOLDEN_PACS_008_XML = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.10">',
+  '  <FIToFICstmrCdtTrf>',
+  '    <CdtTrfTxInf>',
+  '      <PmtId><UETR>97ed4827-7b6f-4491-a06f-b548d5a7512d</UETR></PmtId>',
+  '      <IntrBkSttlmAmt Ccy="EUR">150000.00</IntrBkSttlmAmt>',
+  '      <Dbtr>',
+  '        <Nm>Syzygy Holdings B.V.</Nm>',
+  '        <PstlAdr><StrtNm>Gustav Mahlerlaan 10</StrtNm><TwnNm>Amsterdam</TwnNm><Ctry>NL</Ctry></PstlAdr>',
+  '        <Id><OrgId><LEI>5493001KJTIIGC8Y1R12</LEI></OrgId></Id>',
+  '      </Dbtr>',
+  '      <DbtrAcct><Id><IBAN>NL91ABNA0417164300</IBAN></Id></DbtrAcct>',
+  '      <DbtrAgt><FinInstnId><BICFI>ABNANL2A</BICFI></FinInstnId></DbtrAgt>',
+  '    </CdtTrfTxInf>',
+  '  </FIToFICstmrCdtTrf>',
+  '</Document>',
+].join('\n');
+
+const GOLDEN_CAMT_053_XML = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<Document xmlns="urn:iso:std:iso:20022:tech:xsd:camt.053.001.10">',
+  '  <BkToCstmrStmt>',
+  '    <Stmt>',
+  '      <Acct><Id><IBAN>NL91ABNA0417164300</IBAN></Id></Acct>',
+  '      <Bal><Amt Ccy="EUR">50000000.00</Amt></Bal>',
+  '    </Stmt>',
+  '  </BkToCstmrStmt>',
+  '</Document>',
+].join('\n');
 
 export function createGoldenCleanroomBankBundle() {
   const leaves = [
@@ -26,9 +77,10 @@ export function createGoldenCleanroomBankBundle() {
   const canonicalWire =
     'pacs.008.001.10|UETR=97ed4827-7b6f-4491-a06f-b548d5a7512d|AMT=15000000EUR|DEBTOR=5493001KJTIIGC8Y1R12';
   const wireHashHex = sha3Hex(canonicalWire);
+  const { osipSig, inlineTranscript, inlineSig } = getGoldenCryptoSignatures(canonicalWire, wireHashHex);
 
   return {
-    schemaVersion: 'syzygy-cleanroom-bank-bundle-v1',
+    schemaVersion: 'syzygy-cleanroom-bank-bundle-v1.1',
     core: {
       totalDebitsMinor: '5000000000000',
       totalCreditsMinor: '5000000000000',
@@ -71,7 +123,7 @@ export function createGoldenCleanroomBankBundle() {
       },
       threeWayReconciliation: {
         fsIsacWormSnapshotHash: sha3Hex('FS_ISAC_WORM_SNAPSHOT_T0'),
-        centralBankCamt053Hash: sha3Hex('ECB_T2_BOE_RT2_FEDWIRE_CAMT053'),
+        centralBankCamt053Hash: sha3Hex(GOLDEN_CAMT_053_XML),
         externalCsdCardMomoHash: sha3Hex('T2S_CREST_SIXSIS_MPESA_ESCROW'),
         residualMinor: '0',
       },
@@ -146,7 +198,11 @@ export function createGoldenCleanroomBankBundle() {
         messageType: 'pacs.008.001.10',
         structuredAddress: true,
         debtorLei: '5493001KJTIIGC8Y1R12',
+        debtorIban: 'NL91ABNA0417164300',
+        debtorBic: 'ABNANL2A',
         uetr: '97ed4827-7b6f-4491-a06f-b548d5a7512d',
+        pacs008Xml: GOLDEN_PACS_008_XML,
+        camt053Xml: GOLDEN_CAMT_053_XML,
         vopVerified: true,
         sr2026DeferredToSr2027Acknowledged: true,
         claimsUnstructuredCutoffNov2026: false,
@@ -178,14 +234,23 @@ export function createGoldenCleanroomBankBundle() {
         userOrTreasuryDeviceAttested: true,
         outOfBandChannelIsolatedFromGateway: true,
         signatureAlgorithm: 'ML-DSA-87',
+        osipPublicKeyB64Url: osipSig.publicKeyB64Url,
+        osipSignatureB64Url: osipSig.signatureB64Url,
       },
       twoTierPqc: {
         inlineAlgorithm: 'ML-DSA-87',
-        inlineSignatureBytes: 4627,
+        inlineSignatureBytes: inlineSig.signatureBytes,
         inlineLatencyMs: 4.0,
-        archivalAlgorithm: 'SLH-DSA-SHAKE-256s',
-        archivalSignatureBytes: 29792,
+        inlineTranscript,
+        inlinePublicKeyB64Url: inlineSig.publicKeyB64Url,
+        inlineSignatureB64Url: inlineSig.signatureB64Url,
+        archivalAlgorithm: GOLDEN_SLH_DSA_256S_ARCHIVAL_FIXTURE.archivalAlgorithm,
+        archivalSignatureBytes: GOLDEN_SLH_DSA_256S_ARCHIVAL_FIXTURE.archivalSignatureBytes,
         archivalBatchWindowSec: 10,
+        archivalMerkleRootHex: GOLDEN_SLH_DSA_256S_ARCHIVAL_FIXTURE.archivalMerkleRootHex,
+        archivalTranscript: GOLDEN_SLH_DSA_256S_ARCHIVAL_FIXTURE.archivalTranscript,
+        archivalPublicKeyB64Url: GOLDEN_SLH_DSA_256S_ARCHIVAL_FIXTURE.archivalPublicKeyB64Url,
+        archivalSignatureB64Url: GOLDEN_SLH_DSA_256S_ARCHIVAL_FIXTURE.archivalSignatureB64Url,
         kemAlgorithm: 'ML-KEM-1024',
         kemCiphertextBytes: 1568,
         perTxSlhDsaEnabled: false,

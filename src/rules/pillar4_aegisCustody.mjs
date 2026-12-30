@@ -87,15 +87,16 @@ export function evaluatePillar4AegisCustody(bundle) {
     zeroSumOk &&
     Number(aegis.cryoCrowbarUs) > 0 &&
     Number(aegis.cryoCrowbarUs) < 18.4 &&
-    Number(aegis.cryoTripTempC) === -55 &&
+    Number(aegis.cryoTripTempC) >= -55 &&
+    Number(aegis.cryoTripTempC) <= -40 &&
     Number(aegis.bchMinEntropyBits) >= 256;
   results.push(
     finding(
       'BNK-022',
       aegisPass,
       aegisPass
-        ? `Aegis ${aegis.thresholdT}-of-${aegis.totalSharesN} HSM verified (${aegis.proactiveRefreshSec}s zero-sum refresh, ${aegis.cryoCrowbarUs} us < 18.4 us @ -55 C, ${aegis.bchMinEntropyBits} bits >= 256).`
-        : `Aegis HSM invariant failed (t=${aegis.thresholdT}, n=${aegis.totalSharesN}, refreshSec=${aegis.proactiveRefreshSec}, crowbarUs=${aegis.cryoCrowbarUs}, entropyBits=${aegis.bchMinEntropyBits}).`,
+        ? `Aegis ${aegis.thresholdT}-of-${aegis.totalSharesN} HSM verified (${aegis.proactiveRefreshSec}s zero-sum refresh, ${aegis.cryoCrowbarUs} us < 18.4 us @ ${aegis.cryoTripTempC} C, ${aegis.bchMinEntropyBits} bits >= 256).`
+        : `Aegis HSM invariant failed (t=${aegis.thresholdT}, n=${aegis.totalSharesN}, refreshSec=${aegis.proactiveRefreshSec}, crowbarUs=${aegis.cryoCrowbarUs}, cryoTripTempC=${aegis.cryoTripTempC}, entropyBits=${aegis.bchMinEntropyBits}).`,
       aegis,
     ),
   );

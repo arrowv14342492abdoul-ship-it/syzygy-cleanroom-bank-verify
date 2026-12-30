@@ -50,6 +50,9 @@ export function hashMerkleSumNode(leftHashHex, leftSumMinor, rightHashHex, right
   const lSum = parseExactInt128(leftSumMinor, 'leftSumMinor');
   const rSum = parseExactInt128(rightSumMinor, 'rightSumMinor');
   const total = lSum + rSum;
+  if (total < INT128_MIN || total > INT128_MAX) {
+    throw new RangeError('Merkle Sum Tree node sum exceeds signed int128 bounds');
+  }
   return {
     hashHex: sha3_512Hex(
       `SYZ_MST_NODE|${leftHashHex}|${lSum.toString()}|${rightHashHex}|${rSum.toString()}|${total.toString()}`,
@@ -117,18 +120,33 @@ export function verifyDoubleEntryInt128(coreLedger) {
     const debits = parseExactInt128(coreLedger?.totalDebitsMinor, 'totalDebitsMinor');
     const credits = parseExactInt128(coreLedger?.totalCreditsMinor, 'totalCreditsMinor');
     const residual = debits - credits;
-    const postingsValid = Array.isArray(coreLedger?.samplePostings)
-      ? coreLedger.samplePostings.every((p) => {
-          const d = parseExactInt128(p?.debitMinor, 'posting.debitMinor');
-          const c = parseExactInt128(p?.creditMinor, 'posting.creditMinor');
-          return d >= 0n && c >= 0n && d === c;
-        })
-      : true;
+    let postingsValid = true;
+    let postingDebitSum = 0n;
+    let postingCreditSum = 0n;
+    if (Array.isArray(coreLedger?.samplePostings)) {
+      for (const p of coreLedger.samplePostings) {
+        const d = parseExactInt128(p?.debitMinor, 'posting.debitMinor');
+        const c = parseExactInt128(p?.creditMinor, 'posting.creditMinor');
+        if (d < 0n || c < 0n || d !== c) {
+          postingsValid = false;
+          break;
+        }
+        postingDebitSum += d;
+        postingCreditSum += c;
+        if (postingDebitSum > INT128_MAX || postingCreditSum > INT128_MAX) {
+          throw new RangeError('samplePostings aggregate exceeds signed int128 bounds');
+        }
+      }
+      if (postingDebitSum > debits || postingCreditSum > credits) {
+        postingsValid = false;
+      }
+    }
     return {
       valid: residual === 0n && debits >= 0n && postingsValid,
       debitsMinor: debits.toString(),
       creditsMinor: credits.toString(),
       residualMinor: residual.toString(),
+      samplePostingSumMinor: postingDebitSum.toString(),
       postingsValid,
     };
   } catch (err) {

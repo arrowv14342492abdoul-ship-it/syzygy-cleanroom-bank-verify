@@ -10,8 +10,11 @@ import { verifyCycleLpLsmBatch } from '../math/cycleLpLsm.mjs';
 import { verifyMomoTrustEscrow } from '../math/baselLcrNsfr.mjs';
 import {
   evaluateRailPolicyGate,
+  parseAndValidateIso20022Xml,
   SANCTIONED_RAIL_BLOCKLIST,
   UUID_V4_RE,
+  verifyBicSwift,
+  verifyIbanMod97,
   verifyLeiMod97,
 } from '../rails/globalCorridorMatrix.mjs';
 import { RULES_BY_ID } from './catalog.mjs';
@@ -89,14 +92,34 @@ export function evaluatePillar3GlobalRails(bundle) {
     ),
   );
 
-  // BNK-016: Global ISO 20022 pacs.008 structured address, LEI Mod-97, UUIDv4 UETR & SR2027 schedule
+  // BNK-016: Real ISO 20022 pacs.008 / camt.053 XML + IBAN Mod-97 + BIC + LEI Mod-97 + UUIDv4 UETR
   const msg = rails.iso20022Message ?? {};
   const leiOk = verifyLeiMod97(msg.debtorLei);
   const uetrOk = UUID_V4_RE.test(String(msg.uetr || ''));
+  const ibanOk = msg.debtorIban ? verifyIbanMod97(msg.debtorIban) : true;
+  const bicOk = msg.debtorBic ? verifyBicSwift(msg.debtorBic) : true;
+  const pacsXmlCheck =
+    typeof msg.pacs008Xml === 'string' && msg.pacs008Xml.trim().length > 0
+      ? parseAndValidateIso20022Xml(msg.pacs008Xml)
+      : { valid: false, messageFamily: 'MISSING', errors: ['MISSING_PACS008_XML_PAYLOAD'] };
+  const camtXmlCheck =
+    typeof msg.camt053Xml === 'string' && msg.camt053Xml.trim().length > 0
+      ? parseAndValidateIso20022Xml(msg.camt053Xml)
+      : { valid: true, messageFamily: 'OPTIONAL_OMITTED', errors: [] };
+  const xmlCrossMatchOk =
+    pacsXmlCheck.valid &&
+    pacsXmlCheck.messageFamily === 'pacs.008' &&
+    String(pacsXmlCheck.uetr || '').toLowerCase() === String(msg.uetr || '').toLowerCase() &&
+    String(pacsXmlCheck.lei || '').toUpperCase() === String(msg.debtorLei || '').toUpperCase();
+
   const isoPass =
     msg.structuredAddress === true &&
     leiOk &&
     uetrOk &&
+    ibanOk &&
+    bicOk &&
+    xmlCrossMatchOk &&
+    camtXmlCheck.valid &&
     msg.vopVerified === true &&
     msg.sr2026DeferredToSr2027Acknowledged === true &&
     msg.claimsUnstructuredCutoffNov2026 !== true;
@@ -105,9 +128,9 @@ export function evaluatePillar3GlobalRails(bundle) {
       'BNK-016',
       isoPass,
       isoPass
-        ? `ISO 20022 pacs.008 verified (structured address, valid LEI Mod-97, UUIDv4 UETR, VoP, Aug 2026 SR2027 timeline accurate).`
-        : `ISO 20022 validation failed (structured=${Boolean(msg.structuredAddress)}, leiOk=${leiOk}, uetrOk=${uetrOk}, vop=${Boolean(msg.vopVerified)}, sr2027Ack=${Boolean(msg.sr2026DeferredToSr2027Acknowledged)}).`,
-      { ...msg, leiOk, uetrOk },
+        ? 'ISO 20022 pacs.008/camt.053 XML, structured PstlAdr, IBAN Mod-97, BIC, LEI Mod-97, UUIDv4 UETR & VoP verified.'
+        : `ISO 20022 validation failed (leiOk=${leiOk}, uetrOk=${uetrOk}, ibanOk=${ibanOk}, bicOk=${bicOk}, pacsXml=${pacsXmlCheck.errors.join('|') || 'OK'}, camtXml=${camtXmlCheck.errors.join('|') || 'OK'}).`,
+      { leiOk, uetrOk, ibanOk, bicOk, pacsXmlCheck, camtXmlCheck },
     ),
   );
 

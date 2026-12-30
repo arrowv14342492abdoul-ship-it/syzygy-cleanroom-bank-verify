@@ -20,6 +20,19 @@ const REQUIRED_RESILIENCE_FRAMEWORKS = [
   'CA_OSFI_E21',
 ];
 
+const JURISDICTION_FRAMEWORK_MAP = Object.freeze({
+  global: REQUIRED_RESILIENCE_FRAMEWORKS,
+  eu: ['EU_DORA'],
+  us: ['EU_DORA'],
+  uk: ['UK_PS21_3_CTP'],
+  ch: ['CH_FINMA_2023_1'],
+  ca: ['CA_OSFI_E21'],
+  apac: ['AU_APRA_CPS_230', 'SG_MAS_TRM', 'HK_OR_2'],
+  latam: ['EU_DORA'],
+  mena: ['EU_DORA'],
+  africa: ['EU_DORA'],
+});
+
 const PENDING_NON_ENACTED_INSTRUMENTS = [
   'COM(2023) 369',
   '91 FR 30627',
@@ -41,8 +54,11 @@ function finding(ruleId, pass, message, evidence) {
   };
 }
 
-export function evaluatePillar5CrisisResilience(bundle) {
+export function evaluatePillar5CrisisResilience(bundle, options = {}) {
   const crisis = bundle?.crisis ?? {};
+  const jurisdiction = String(options.jurisdiction || 'global').toLowerCase();
+  const requiredForJurisdiction =
+    JURISDICTION_FRAMEWORK_MAP[jurisdiction] || REQUIRED_RESILIENCE_FRAMEWORKS;
   const results = [];
 
   // BNK-025: FS-ISAC Resilience Congress (Sheltered Harbor specification) <24h golden recovery & WORM
@@ -115,19 +131,19 @@ export function evaluatePillar5CrisisResilience(bundle) {
     ),
   );
 
-  // BNK-028: 7-Jurisdiction operational resilience mapping & stressed CTPP exit
+  // BNK-028: Operational resilience mapping scoped by --jurisdiction & stressed CTPP exit
   const resMap = crisis.resilienceMapping ?? {};
   const covered = new Set(Array.isArray(resMap.frameworksCovered) ? resMap.frameworksCovered : []);
-  const missingFrameworks = REQUIRED_RESILIENCE_FRAMEWORKS.filter((f) => !covered.has(f));
+  const missingFrameworks = requiredForJurisdiction.filter((f) => !covered.has(f));
   const resPass = missingFrameworks.length === 0 && resMap.stressedCtppExitTested === true;
   results.push(
     finding(
       'BNK-028',
       resPass,
       resPass
-        ? 'All 7 global operational resilience frameworks mapped (EU DORA, UK PS21/3+CTP, FINMA, APRA CPS 230, MAS TRM, HKMA OR-2, OSFI E-21) & stressed CTPP exit tested.'
-        : `Resilience mapping incomplete (missing=${missingFrameworks.join(', ')}, stressedCtppExitTested=${Boolean(resMap.stressedCtppExitTested)}).`,
-      { missingFrameworks, stressedCtppExitTested: Boolean(resMap.stressedCtppExitTested) },
+        ? `Operational resilience frameworks verified for jurisdiction="${jurisdiction}" (${requiredForJurisdiction.join(', ')}) & stressed CTPP exit tested.`
+        : `Resilience mapping incomplete for jurisdiction="${jurisdiction}" (missing=${missingFrameworks.join(', ')}, stressedCtppExitTested=${Boolean(resMap.stressedCtppExitTested)}).`,
+      { jurisdiction, requiredFrameworks: requiredForJurisdiction, missingFrameworks, stressedCtppExitTested: Boolean(resMap.stressedCtppExitTested) },
     ),
   );
 

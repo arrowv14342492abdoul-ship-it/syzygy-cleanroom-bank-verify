@@ -38,18 +38,25 @@ import {
   runSelfTest,
 } from '../src/index.mjs';
 
+const BOOLEAN_FLAGS = new Set(['json', 'strict', 'quiet', 'help', 'version']);
+
 function parseFlags(argv) {
   const flags = {};
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg.startsWith('--')) {
-      const key = arg.slice(2);
-      const next = argv[i + 1];
-      if (!next || next.startsWith('--')) {
-        flags[key] = true;
+      const eq = arg.indexOf('=');
+      if (eq >= 0) {
+        flags[arg.slice(2, eq)] = arg.slice(eq + 1);
       } else {
-        flags[key] = next;
-        i += 1;
+        const key = arg.slice(2);
+        const next = argv[i + 1];
+        if (BOOLEAN_FLAGS.has(key) || !next || next.startsWith('--')) {
+          flags[key] = true;
+        } else {
+          flags[key] = next;
+          i += 1;
+        }
       }
     }
   }
@@ -63,9 +70,9 @@ function main() {
   if (!command || command === 'help' || command === '--help' || command === '-h') {
     console.log(
       [
-        'syzygy-bank-verify (@syzygy-pqc/cleanroom-bank-verify@1.0.0 · Apache-2.0 · €0 Forever)',
+        'syzygy-bank-verify (@syzygy-pqc/cleanroom-bank-verify@1.1.0 · Apache-2.0 · €0 Forever)',
         'Usage:',
-        '  syzygy-bank-verify audit --bundle <path> [--pillar all|core|cutover|rails|custody|crisis] [--jurisdiction global] [--sarif <out.sarif>] [--cbom <out.cdx.json>] [--json] [--strict]',
+        '  syzygy-bank-verify audit --bundle <path> [--pillar all|core|cutover|rails|custody|crisis] [--jurisdiction global|eu|us|uk|ch|ca|apac] [--sarif <out.sarif>] [--cbom <out.cdx.json>] [--json] [--strict] [--quiet]',
         '  syzygy-bank-verify selftest',
         '  syzygy-bank-verify rules [--json]',
         '  syzygy-bank-verify version',
@@ -75,7 +82,7 @@ function main() {
   }
 
   if (command === 'version' || command === '--version') {
-    console.log('@syzygy-pqc/cleanroom-bank-verify@1.0.0 (Apache-2.0 · €0 Forever · 0 runtime deps)');
+    console.log('@syzygy-pqc/cleanroom-bank-verify@1.1.0 (Apache-2.0 · €0 Forever · @noble/post-quantum)');
     process.exit(0);
   }
 

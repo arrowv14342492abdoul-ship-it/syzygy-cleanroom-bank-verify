@@ -2,8 +2,8 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * @syzygy-pqc/cleanroom-bank-verify v1.0.0 — Public ESM SDK Entrypoint.
- * Zero external runtime dependencies · €0 Forever Apache-2.0.
+ * @syzygy-pqc/cleanroom-bank-verify v1.1.0 — Public ESM SDK Entrypoint.
+ * Depends exclusively on `@noble/post-quantum` and Node.js 22+ built-ins · €0 Forever Apache-2.0.
  */
 
 import { PILLAR_IDS, RULES_CATALOG } from './rules/catalog.mjs';
@@ -24,6 +24,9 @@ export {
   GLOBAL_CORRIDOR_MATRIX,
   SANCTIONED_RAIL_BLOCKLIST,
   evaluateRailPolicyGate,
+  parseAndValidateIso20022Xml,
+  verifyBicSwift,
+  verifyIbanMod97,
   verifyLeiMod97,
 } from './rails/globalCorridorMatrix.mjs';
 export {
@@ -41,6 +44,9 @@ export {
 export {
   classifyCnsa20VsOrthogonal,
   computeDualHashHex,
+  signMlDsa87Detached,
+  verifyMlDsa87Detached,
+  verifySlhDsa256sDetached,
   verifyTwoTierPqcEnvelope,
 } from './crypto/twoTierPqcVerify.mjs';
 export {
@@ -55,8 +61,11 @@ export {
   createGoldenCleanroomBankBundle,
 } from './fixtures/embeddedVectors.mjs';
 
+export const PACKAGE_VERSION = '1.1.0';
+
 export function auditCleanroomBankBundle(bundle, options = {}) {
   const pillarFilter = String(options.pillar || 'all').toLowerCase();
+  const jurisdiction = String(options.jurisdiction || 'global').toLowerCase();
   const strict = Boolean(options.strict);
   const bundlePath = String(options.bundlePath || 'cleanroom-bank-bundle.json');
 
@@ -68,7 +77,7 @@ export function auditCleanroomBankBundle(bundle, options = {}) {
   const p2 = evaluatePillar2Cutover(bundle);
   const p3 = evaluatePillar3GlobalRails(bundle);
   const p4 = evaluatePillar4AegisCustody(bundle);
-  const p5 = evaluatePillar5CrisisResilience(bundle);
+  const p5 = evaluatePillar5CrisisResilience(bundle, { jurisdiction });
 
   const allFindings = [
     ...p1.findings,
@@ -96,15 +105,16 @@ export function auditCleanroomBankBundle(bundle, options = {}) {
 
   const report = {
     packageName: '@syzygy-pqc/cleanroom-bank-verify',
-    packageVersion: '1.0.0',
+    packageVersion: PACKAGE_VERSION,
     license: 'Apache-2.0',
     pillarFilter,
-    jurisdiction: String(options.jurisdiction || 'global'),
+    jurisdiction,
     status,
     rulesEvaluated: findings.length,
     passed,
     failed,
     warned,
+    auditedAlgorithms: Array.isArray(bundle?.custody?.algorithms) ? bundle.custody.algorithms : [],
     findings,
     metrics: {
       conservationResidualMinorUnits: p1.doubleEntryResidualMinor,
@@ -119,7 +129,7 @@ export function auditCleanroomBankBundle(bundle, options = {}) {
   return {
     ...report,
     toSarif210: () => formatSarif210(report, bundlePath),
-    toCycloneDx16Cbom: () => formatCycloneDx16Cbom(report),
+    toCycloneDx16Cbom: () => formatCycloneDx16Cbom(report, bundle),
   };
 }
 
@@ -163,7 +173,7 @@ export function runSelfTest() {
   return {
     ok,
     packageName: '@syzygy-pqc/cleanroom-bank-verify',
-    packageVersion: '1.0.0',
+    packageVersion: PACKAGE_VERSION,
     goldenPassCount,
     adversarialCaught,
     totalVectorsVerified: goldenPassCount + adversarialCaught,

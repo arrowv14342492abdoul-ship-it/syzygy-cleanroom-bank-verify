@@ -1,5 +1,5 @@
 name: 'Syzygy Clean-Room Banking & Global Multi-Rail Verifier (30 Rules)'
-description: 'Zero-dependency Apache-2.0 CLI auditing Sovereign Clean-Room Banking, Assume-Breach Cutover, 12-Corridor RTGS LSM, Proactive PQC Custody & Crisis Continuity across 30 deterministic rules (BNK-001..BNK-030) with SARIF 2.1.0 & CycloneDX 1.6 CBOM output.'
+description: 'Apache-2.0 Offline GitHub Action auditing Sovereign Clean-Room Banking, Assume-Breach Cutover, 12-Corridor RTGS LSM, Real FIPS 204 ML-DSA-87 + FIPS 205 SLH-DSA-256s Custody & Crisis Continuity across 30 deterministic rules (BNK-001..BNK-030) with SARIF 2.1.0 & dynamic CycloneDX 1.6 CBOM.'
 author: 'Syzygy Holdings B.V. (Standalone EU Entity) & Syzygy Defense, Inc. (Standalone US Entity)'
 branding:
   icon: 'shield'
@@ -50,7 +50,12 @@ outputs:
 runs:
   using: 'composite'
   steps:
-    - name: Run Syzygy Clean-Room Banking Verifier
+    - name: Setup Node.js 24
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+
+    - name: Run Syzygy Clean-Room Banking Verifier (Offline Bundled)
       id: bank_verify
       shell: bash
       env:
@@ -66,13 +71,12 @@ runs:
           ARGS+=(--strict)
         fi
         set +e
-        OUTPUT=$(node "${{ github.action_path }}/bin/syzygy-bank-verify.mjs" "${ARGS[@]}")
+        OUTPUT=$(node "${{ github.action_path }}/dist/syzygy-bank-verify.bundle.mjs" "${ARGS[@]}")
         EXIT_CODE=$?
         set -e
         echo "$OUTPUT"
-        STATUS=$(node -e "const r=JSON.parse(process.argv[1]); console.log(r.status||'FAIL');" "$OUTPUT")
-        PASSED=$(node -e "const r=JSON.parse(process.argv[1]); console.log(r.passed||0);" "$OUTPUT")
-        FAILED=$(node -e "const r=JSON.parse(process.argv[1]); console.log(r.failed||0);" "$OUTPUT")
+        PARSED=$(node -e "try { const r = JSON.parse(process.argv[1] || '{}'); console.log([r.status || 'FAIL', r.passed ?? 0, r.failed ?? 0].join(' ')); } catch { console.log('CLI_ERROR 0 0'); }" "$OUTPUT")
+        read -r STATUS PASSED FAILED <<< "$PARSED"
         echo "status=$STATUS" >> "$GITHUB_OUTPUT"
         echo "passed_count=$PASSED" >> "$GITHUB_OUTPUT"
         echo "failed_count=$FAILED" >> "$GITHUB_OUTPUT"
@@ -84,13 +88,13 @@ runs:
       if: always()
       shell: bash
       run: |
-        # SYZYGY_W87_STEP_SUMMARY
+        # SYZYGY_W89_STEP_SUMMARY
         if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
           {
-            echo "### SYZYGY Compliance Check — `@syzygy-pqc/cleanroom-bank-verify@1.0.0`"
+            echo "### SYZYGY Compliance Check — \`@syzygy-pqc/cleanroom-bank-verify@1.1.0\`"
             echo ""
             echo "| Package | License | Pro / Enterprise Suite | Live Portal |"
             echo "| :--- | :---: | :--- | :--- |"
-            echo "| `@syzygy-pqc/cleanroom-bank-verify` | Apache-2.0 | SYZ-CLEAN-CORE-OS Enterprise | [syzygy-pqc.eu](https://syzygy-pqc.eu/?dealroom=commercial&pkg=cleanroom-bank-verify&cliff=eic-aml-genius-jan&sku=syz-clean-core-pro-mo) |"
+            echo "| \`@syzygy-pqc/cleanroom-bank-verify\` | Apache-2.0 | SYZ-CLEAN-CORE-OS Enterprise | [syzygy-pqc.eu](https://syzygy-pqc.eu/?dealroom=commercial&pkg=cleanroom-bank-verify&cliff=eic-aml-genius-jan&sku=syz-clean-core-pro-mo) |"
           } >> "$GITHUB_STEP_SUMMARY"
         fi

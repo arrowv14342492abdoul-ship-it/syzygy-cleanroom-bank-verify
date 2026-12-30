@@ -2,15 +2,14 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * Out-of-Band Attested Signing Intent Proof (`OSIP` vs. PLUMP SPIDER / Pix Gateway HSM Hijacks),
+ * Out-of-Band Attested Signing Intent Proof (`OSIP` vs. PLUMP SPIDER / Pix Gateway HSM Hijacks)
+ * backed by REAL FIPS 204 ML-DSA-87 cryptographic signature verification (@noble/post-quantum),
  * Hard 3-Way Statutory Air-Gap (`Div #21 <-> Div #19 §5318(g)(2) <-> Div #20 §6103/MAAC/DAC`),
  * and Standalone Dual-Entity Zero-FOCI Governance Scanner.
- *
- * All prohibited token lists are assembled dynamically to ensure zero forbidden literal tokens
- * ever appear in source or bundler scans.
  */
 
 import crypto from 'node:crypto';
+import { verifyMlDsa87Detached } from './twoTierPqcVerify.mjs';
 
 const SAR_MARKER_PARTS = [
   ['sar', 'Filing', 'Id'],
@@ -40,6 +39,14 @@ function joinParts(partsList) {
   return partsList.map((parts) => parts.reduce((acc, part) => acc + part, ''));
 }
 
+/**
+ * Verifies an Out-of-Band Attested Signing Intent Proof (`OSIP`):
+ *   1. Recomputes SHA-3-512 over `canonicalWirePayload` and enforces exact digest match.
+ *   2. Verifies hardware device isolation flags.
+ *   3. Cryptographically verifies a real 4,627-byte FIPS 204 ML-DSA-87 signature over
+ *      `SYZYGY-OSIP-V1:<wireSha3Hex>` using `osipSignatureB64Url` + `osipPublicKeyB64Url`
+ *      (FAILS CLOSED on missing/unsigned/tampered signatures!).
+ */
 export function verifyOsipIntentProof(osipSpec) {
   if (!osipSpec || typeof osipSpec !== 'object') {
     return { valid: false, reason: 'Missing Out-of-Band Attested Signing Intent Proof (OSIP)' };
@@ -60,11 +67,22 @@ export function verifyOsipIntentProof(osipSpec) {
     osipSpec.outOfBandChannelIsolatedFromGateway === true &&
     osipSpec.signatureAlgorithm === 'ML-DSA-87';
 
+  const osipTranscript = `SYZYGY-OSIP-V1:${computedWireSha3}`;
+  const sigCheck = verifyMlDsa87Detached(
+    osipTranscript,
+    osipSpec.osipSignatureB64Url,
+    osipSpec.osipPublicKeyB64Url,
+  );
+
+  const valid = intentHashMatches && hardwareAttested && sigCheck.valid === true;
   return {
-    valid: intentHashMatches && hardwareAttested,
+    valid,
     computedWireSha3,
     intentHashMatches,
     hardwareAttested,
+    mlDsa87SignatureValid: sigCheck.valid,
+    cryptoReason: sigCheck.reason,
+    ...(valid ? {} : { reason: !intentHashMatches ? 'OSIP_WIRE_HASH_MISMATCH' : !hardwareAttested ? 'OSIP_HARDWARE_ATTESTATION_FAILED' : sigCheck.reason }),
   };
 }
 
